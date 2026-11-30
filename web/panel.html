@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Öğrenme paneli · Sesli Asistan</title>
+<style>
+  :root { --zemin:#f6f7f9; --kart:#fff; --cizgi:#e2e5ea; --yazi:#1c2430; --soluk:#5d6878; --vurgu:#1f4e8c;
+          --vurgu-acik:#e8eef7; --iyi:#2e7d4f; --kotu:#a8322d; }
+  @media (prefers-color-scheme: dark) {
+    :root { --zemin:#12161c; --kart:#1a2029; --cizgi:#2c3440; --yazi:#e6e9ee; --soluk:#9aa4b2; --vurgu:#7fa7e0;
+            --vurgu-acik:#1f2a3a; --iyi:#6cc28f; --kotu:#ef8a84; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--zemin); color:var(--yazi); font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+  h1 { font-size:20px; margin:0; font-weight:650; }
+  header a { color:var(--vurgu); }
+  nav { display:flex; gap:4px; border-bottom:1px solid var(--cizgi); margin-bottom:16px; overflow-x:auto; }
+  nav button { border:0; background:none; padding:10px 14px; border-bottom:2px solid transparent; border-radius:0;
+               color:var(--soluk); white-space:nowrap; }
+  nav button[aria-selected=true] { color:var(--yazi); border-bottom-color:var(--vurgu); font-weight:600; }
+  .say { display:inline-block; min-width:22px; padding:0 6px; border-radius:10px; background:var(--vurgu-acik);
+         font-size:12px; text-align:center; margin-left:4px; }
+  .aciklama { color:var(--soluk); margin:0 0 16px; }
+  .kart { background:var(--kart); border:1px solid var(--cizgi); border-radius:10px; padding:14px 16px; margin-bottom:12px; }
+  .ust { display:flex; gap:12px; justify-content:space-between; color:var(--soluk); font-size:13px; margin-bottom:8px; flex-wrap:wrap; }
+  .oy-iyi { color:var(--iyi); } .oy-kotu { color:var(--kotu); }
+  label { display:block; font-size:13px; color:var(--soluk); margin:8px 0 4px; font-weight:500; }
+  textarea, input[type=text] { width:100%; font:inherit; padding:8px 10px; border:1px solid var(--cizgi); border-radius:8px;
+             background:var(--zemin); color:var(--yazi); resize:vertical; }
+  .kaynak { font-size:13px; margin-top:6px; word-break:break-all; }
+  .kaynak a { color:var(--vurgu); }
+  .eylemler { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  button { font:inherit; border-radius:8px; padding:8px 14px; cursor:pointer; border:1px solid var(--cizgi);
+           background:var(--kart); color:var(--yazi); min-height:40px; }
+  button.ana { background:var(--vurgu); border-color:var(--vurgu); color:#fff; }
+  @media (prefers-color-scheme: dark) { button.ana { color:#0d1420; } }
+  button:focus-visible, textarea:focus-visible, input:focus-visible { outline:2px solid var(--vurgu); outline-offset:2px; }
+  .bos { color:var(--soluk); text-align:center; padding:40px 0; }
+  #bildirim { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--yazi); color:var(--zemin);
+              padding:10px 16px; border-radius:8px; display:none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Öğrenme paneli</h1>
+    <a href="./">Asistan sayfasına dön</a>
+  </header>
+
+  <nav role="tablist">
+    <button role="tab" data-sekme="bekliyor" aria-selected="true">Onay bekleyenler <span class="say" id="s-bekliyor">0</span></button>
+    <button role="tab" data-sekme="cevapsiz" aria-selected="false">Cevaplanamayanlar <span class="say" id="s-cevapsiz">0</span></button>
+    <button role="tab" data-sekme="ogrenilen" aria-selected="false">Öğrenilen bilgiler <span class="say" id="s-ogrenilen">0</span></button>
+    <button role="tab" data-sekme="gecmis" aria-selected="false">Geçmiş</button>
+  </nav>
+
+  <p class="aciklama" id="aciklama"></p>
+  <div id="liste"></div>
+</main>
+<div id="bildirim" role="status"></div>
+
+<script>
+const ACIKLAMA = {
+  bekliyor: 'Asistanın sitede bulup verdiği cevaplar. Doğruysa onaylayın; gerekirse önce soruyu ve cevabı düzeltin. Onaylanan bilgiyi asistan bir sonraki görüşmeden itibaren siteye bakmadan kullanır.',
+  cevapsiz: 'Asistanın sitede bulamadığı sorular. Cevabını yazıp kaydederseniz asistan bundan sonra bu soruyu cevaplayabilir.',
+  ogrenilen: 'Asistanın şu anda kullandığı onaylı bilgiler. Eskiyen bilgiyi düzeltin ya da kaldırın. Değişiklik bir sonraki görüşmede geçerli olur.',
+  gecmis: 'Kaydedilen son 200 soru-cevap.',
+};
+const DURUM_ADI = { bekliyor: 'Onay bekliyor', cevapsiz: 'Cevaplanamadı', onaylandi: 'Onaylandı', reddedildi: 'Reddedildi' };
+let sekme = 'bekliyor';
+const $ = (id) => document.getElementById(id);
+
+function bildir(m) {
+  const b = $('bildirim'); b.textContent = m; b.style.display = 'block';
+  clearTimeout(bildir.t); bildir.t = setTimeout(() => b.style.display = 'none', 2500);
+}
+
+async function istek(yol, govde) {
+  const r = await fetch(yol, { method: govde ? 'POST' : 'GET', headers: govde ? { 'Content-Type': 'application/json' } : {},
+                              body: govde ? JSON.stringify(govde) : undefined });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+function el(etiket, ozellik = {}, ...cocuk) {
+  const e = document.createElement(etiket);
+  Object.entries(ozellik).forEach(([k, v]) => k === 'onclick' ? e.onclick = v : e.setAttribute(k, v));
+  cocuk.forEach((c) => e.append(c));
+  return e;
+}
+
+function alan(etiket, deger, uzun) {
+  const id = 'a' + Math.random().toString(36).slice(2);
+  const g = uzun ? el('textarea', { id, rows: 3 }) : el('input', { id, type: 'text' });
+  g.value = deger || '';
+  return [el('label', { for: id }, etiket), g];
+}
+
+function ust(k) {
+  const oy = k.oy === 1 ? el('span', { class: 'oy-iyi' }, '👍 kullanıcı beğendi')
+           : k.oy === -1 ? el('span', { class: 'oy-kotu' }, '👎 kullanıcı beğenmedi') : '';
+  return el('div', { class: 'ust' }, el('span', {}, `${k.zaman} · ${k.kaynak === 'web' ? 'Web' : 'Telefon'} · ${DURUM_ADI[k.durum]}`), oy);
+}
+
+function kaynaklar(k) {
+  if (!k.kaynaklar || !k.kaynaklar.length) return '';
+  const d = el('div', { class: 'kaynak' }, 'Kaynak: ');
+  k.kaynaklar.slice(0, 3).forEach((u, i) => { if (i) d.append(', '); d.append(el('a', { href: u, target: '_blank', rel: 'noopener' }, u)); });
+  return d;
+}
+
+function kayitKarti(k) {
+  const [ls, soru] = alan('Soru', k.soru);
+  const [lc, cevap] = alan(k.durum === 'cevapsiz' ? 'Doğru cevap (siz yazın)' : 'Cevap', k.durum === 'cevapsiz' ? '' : k.cevap, true);
+  const kart = el('div', { class: 'kart' }, ust(k), ls, soru, lc, cevap);
+  if (k.durum === 'cevapsiz') kart.append(el('div', { class: 'kaynak' }, 'Asistanın söylediği: ' + k.cevap));
+  kart.append(kaynaklar(k));
+  if (k.durum === 'bekliyor' || k.durum === 'cevapsiz') {
+    kart.append(el('div', { class: 'eylemler' },
+      el('button', { class: 'ana', onclick: async () => {
+        try { await istek(`api/kayit/${k.id}`, { islem: 'onayla', soru: soru.value, cevap: cevap.value }); bildir('Onaylandı, asistan bu bilgiyi kullanacak.'); yukle(); }
+        catch (e) { bildir(e.message || 'Kaydedilemedi'); }
+      } }, k.durum === 'cevapsiz' ? 'Cevabı kaydet' : 'Onayla'),
+      el('button', { onclick: async () => {
+        try { await istek(`api/kayit/${k.id}`, { islem: 'reddet' }); bildir(k.durum === 'cevapsiz' ? 'Listeden çıkarıldı.' : 'Reddedildi, kullanılmayacak.'); yukle(); }
+        catch (e) { bildir('İşlem yapılamadı'); }
+      } }, k.durum === 'cevapsiz' ? 'Yok say' : 'Reddet')));
+  }
+  return kart;
+}
+
+function ogrenilenKarti(o) {
+  const [ls, soru] = alan('Soru', o.soru);
+  const [lc, cevap] = alan('Cevap', o.cevap, true);
+  return el('div', { class: 'kart' }, el('div', { class: 'ust' }, el('span', {}, 'Son değişiklik: ' + o.zaman)), ls, soru, lc, cevap,
+    el('div', { class: 'eylemler' },
+      el('button', { class: 'ana', onclick: async () => {
+        try { await istek(`api/ogrenilen/${o.id}`, { islem: 'guncelle', soru: soru.value, cevap: cevap.value }); bildir('Kaydedildi.'); yukle(); }
+        catch (e) { bildir('Soru ve cevap boş olamaz.'); }
+      } }, 'Değişiklikleri kaydet'),
+      el('button', { onclick: async () => {
+        if (!confirm('Bu bilgi kaldırılsın mı? Asistan artık kullanmayacak.')) return;
+        await istek(`api/ogrenilen/${o.id}`, { islem: 'kaldir' }); bildir('Kaldırıldı.'); yukle();
+      } }, 'Bilgiyi kaldır')));
+}
+
+function yeniBilgiKarti() {
+  const [ls, soru] = alan('Soru', '');
+  const [lc, cevap] = alan('Cevap', '', true);
+  return el('div', { class: 'kart' }, el('div', { class: 'ust' }, el('span', {}, 'Elle yeni bilgi ekle')), ls, soru, lc, cevap,
+    el('div', { class: 'eylemler' }, el('button', { class: 'ana', onclick: async () => {
+      try { await istek('api/ogrenilen', { soru: soru.value, cevap: cevap.value }); bildir('Eklendi.'); yukle(); }
+      catch (e) { bildir('Soru ve cevap boş olamaz.'); }
+    } }, 'Bilgiyi ekle')));
+}
+
+async function yukle() {
+  const durum = sekme === 'gecmis' || sekme === 'ogrenilen' ? '' : sekme;
+  const v = await istek('api/ozet' + (durum ? '?durum=' + durum : ''));
+  $('s-bekliyor').textContent = v.sayilar.bekliyor;
+  $('s-cevapsiz').textContent = v.sayilar.cevapsiz;
+  $('s-ogrenilen').textContent = v.sayilar.ogrenilen;
+  $('aciklama').textContent = ACIKLAMA[sekme];
+  const liste = $('liste'); liste.replaceChildren();
+  if (sekme === 'ogrenilen') {
+    liste.append(yeniBilgiKarti());
+    v.ogrenilen.forEach((o) => liste.append(ogrenilenKarti(o)));
+    if (!v.ogrenilen.length) liste.append(el('p', { class: 'bos' }, 'Henüz onaylanmış bilgi yok.'));
+  } else {
+    v.kayitlar.forEach((k) => liste.append(kayitKarti(k)));
+    if (!v.kayitlar.length) liste.append(el('p', { class: 'bos' },
+      sekme === 'bekliyor' ? 'Onay bekleyen cevap yok. Yeni görüşmeler oldukça burada görünecek.'
+      : sekme === 'cevapsiz' ? 'Cevaplanamayan soru yok.' : 'Henüz kayıt yok.'));
+  }
+}
+
+document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
+  sekme = b.dataset.sekme;
+  document.querySelectorAll('nav button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  yukle();
+});
+yukle().catch((e) => $('liste').replaceChildren(el('p', { class: 'bos' }, 'Kayıtlar yüklenemedi: ' + e.message)));
+</script>
+</body>
+</html>

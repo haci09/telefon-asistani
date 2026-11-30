@@ -1,0 +1,17 @@
+# Telefon hattı servisi (Telesis SIP). Önce kayıt testi: .venv/bin/python telefon.py --kayit-testi
+# Sonra etkinleştirin:
+#   sudo systemctl enable --now telefon-asistani
+[Unit]
+Description=Üniversite Telefon Asistanı - SIP hattı
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=telasistan
+WorkingDirectory=/opt/telefon-asistani
+ExecStart=/opt/telefon-asistani/.venv/bin/python telefon.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

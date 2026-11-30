@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bilgisayar Mühendisliği Sesli Asistanı · Üniversite</title>
+<style>
+  :root {
+    --zemin: #f6f7f9; --kart: #fff; --cizgi: #e2e5ea; --yazi: #1c2430; --soluk: #5d6878;
+    --vurgu: #1f4e8c; --vurgu-acik: #e8eef7; --hata: #a8322d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --zemin: #12161c; --kart: #1a2029; --cizgi: #2c3440; --yazi: #e6e9ee; --soluk: #9aa4b2;
+            --vurgu: #7fa7e0; --vurgu-acik: #1f2a3a; --hata: #ef8a84; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--zemin); color: var(--yazi);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 16px 24px; min-height: 100dvh;
+         display: flex; flex-direction: column; gap: 16px; }
+  header h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
+  header p { margin: 0; color: var(--soluk); font-size: 15px; }
+  .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px; }
+  #dokum { flex: 1; min-height: 280px; padding: 16px; overflow-y: auto; display: flex;
+           flex-direction: column; gap: 12px; }
+  .bos { color: var(--soluk); margin: auto; text-align: center; max-width: 420px; }
+  .mesaj { max-width: 85%; padding: 10px 14px; border-radius: 12px; white-space: pre-wrap; }
+  .mesaj.asistan { background: var(--vurgu-acik); align-self: flex-start; }
+  .mesaj.siz { border: 1px solid var(--cizgi); align-self: flex-end; }
+  .mesaj small { display: block; font-size: 12px; color: var(--soluk); margin-bottom: 2px; }
+  #durum { min-height: 24px; color: var(--soluk); font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  #durum.hata { color: var(--hata); }
+  .nokta { width: 8px; height: 8px; border-radius: 50%; background: var(--soluk); flex: none; }
+  .nokta.canli { background: #2e8b57; }
+  .kontroller { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; border-radius: 8px; padding: 10px 16px; cursor: pointer; border: 1px solid var(--cizgi);
+           background: var(--kart); color: var(--yazi); min-height: 44px; }
+  button.ana { background: var(--vurgu); border-color: var(--vurgu); color: #fff; }
+  @media (prefers-color-scheme: dark) { button.ana { color: #0d1420; } }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; }
+  form { display: flex; gap: 8px; }
+  form label { position: absolute; left: -9999px; }
+  input[type=text] { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border-radius: 8px;
+                     border: 1px solid var(--cizgi); background: var(--kart); color: var(--yazi); min-height: 44px; }
+  .oylar { display: flex; gap: 6px; margin-top: 8px; align-items: center; font-size: 13px; color: var(--soluk); }
+  .oylar button { min-height: 32px; padding: 4px 10px; font-size: 15px; }
+  .oylar button[aria-pressed=true] { background: var(--vurgu); border-color: var(--vurgu); color: #fff; }
+  .secenek { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--soluk); cursor: pointer; }
+  .secenek input { width: 18px; height: 18px; }
+  footer { color: var(--soluk); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Bilgisayar Mühendisliği Sesli Asistanı</h1>
+    <p>Üniversite sitelerindeki bilgilere göre sorularınızı yanıtlar. Sesle ya da yazarak sorabilirsiniz.</p>
+  </header>
+
+  <section id="dokum" class="kart" aria-live="polite" aria-label="Görüşme dökümü">
+    <p class="bos" id="bos">Görüşmeyi başlattığınızda asistan sizi sesli karşılar. Mikrofon izni istenir; izin vermezseniz yazarak devam edebilirsiniz.</p>
+  </section>
+
+  <div id="durum" role="status"><span class="nokta" id="nokta"></span><span id="durumMetni">Hazır</span></div>
+
+  <div class="kontroller">
+    <button class="ana" id="baslat">Görüşmeyi başlat</button>
+    <button id="mikrofon" disabled aria-pressed="true">Mikrofonu kapat</button>
+    <button id="bitir" disabled>Görüşmeyi bitir</button>
+  </div>
+
+  <label class="secenek"><input type="checkbox" id="kulaklik"> Kulaklıkla konuşuyorum (asistanın sözünü kesebilirim)</label>
+
+  <form id="form">
+    <label for="metin">Sorunuzu yazın</label>
+    <input type="text" id="metin" placeholder="Örn. bahar dönemi ders kayıt ne zaman?" maxlength="1000" disabled autocomplete="off">
+    <button type="submit" id="gonder" disabled>Gönder</button>
+  </form>
+
+  <footer>Bu bir yapay zekâ asistanıdır; yanıtlar hatalı olabilir. Önemli konularda üniversitenin resmî sayfalarını kontrol edin.
+    Görüşme metni hizmeti iyileştirmek için kaydedilir ve Google Gemini ile işlenir.
+</footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let ws = null, ctx = null, akis = null, dugum = null, mikAcik = true, sonrakiZaman = 0, kaynaklar = [];
+
+const ISLEMCI = `
+class Ornekleyici extends AudioWorkletProcessor {
+  constructor() { super(); this.oran = sampleRate / 16000; this.konum = 0; this.tampon = []; }
+  process(girdiler) {
+    const g = girdiler[0] && girdiler[0][0];
+    if (!g) return true;
+    for (; this.konum < g.length; this.konum += this.oran) {
+      const s = Math.max(-1, Math.min(1, g[Math.floor(this.konum)]));
+      this.tampon.push(s < 0 ? s * 0x8000 : s * 0x7fff);
+    }
+    this.konum -= g.length;
+    if (this.tampon.length >= 1600) {
+      this.port.postMessage(Int16Array.from(this.tampon).buffer);
+      this.tampon = [];
+    }
+    return true;
+  }
+}
+registerProcessor('ornekleyici', Ornekleyici);`;
+
+function durum(metin, tur) {
+  $('durumMetni').textContent = metin;
+  $('durum').classList.toggle('hata', tur === 'hata');
+  $('nokta').classList.toggle('canli', tur === 'canli');
+}
+
+function ekle(kim, metin) {
+  $('bos')?.remove();
+  const d = document.createElement('div');
+  d.className = 'mesaj ' + kim;
+  d.innerHTML = '<small></small>';
+  d.firstChild.textContent = kim === 'siz' ? 'Siz' : 'Asistan';
+  d.append(metin);
+  $('dokum').append(d);
+  $('dokum').scrollTop = $('dokum').scrollHeight;
+}
+
+function oyEkle(id) {
+  const son = [...document.querySelectorAll('.mesaj.asistan')].pop();
+  if (!son || son.querySelector('.oylar')) return;
+  const k = document.createElement('div');
+  k.className = 'oylar';
+  k.innerHTML = '<span>Bu cevap işinize yaradı mı?</span>' +
+    '<button type="button" data-oy="1" aria-pressed="false" aria-label="Evet, işime yaradı">👍</button>' +
+    '<button type="button" data-oy="-1" aria-pressed="false" aria-label="Hayır, işime yaramadı">👎</button>';
+  k.querySelectorAll('button').forEach((b) => b.onclick = () => {
+    const secili = b.getAttribute('aria-pressed') === 'true';
+    k.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+    if (!secili) b.setAttribute('aria-pressed', 'true');
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ tip: 'oy', id, oy: secili ? 0 : Number(b.dataset.oy) }));
+    k.querySelector('span').textContent = secili ? 'Bu cevap işinize yaradı mı?' : 'Teşekkürler, geri bildiriminiz kaydedildi.';
+  });
+  son.append(k);
+  $('dokum').scrollTop = $('dokum').scrollHeight;
+}
+
+function cal(buf) {
+  const s = new Int16Array(buf), f = new Float32Array(s.length);
+  for (let i = 0; i < s.length; i++) f[i] = s[i] / 0x8000;
+  const ab = ctx.createBuffer(1, f.length, 24000);
+  ab.copyToChannel(f, 0);
+  const k = ctx.createBufferSource();
+  k.buffer = ab; k.connect(ctx.destination);
+  // Ses boşalmışsa yeniden başlarken 0,25 sn tampon bırak: ağdan düzensiz gelen parçalar takılma yapmasın
+  if (sonrakiZaman < ctx.currentTime + 0.02) sonrakiZaman = ctx.currentTime + 0.25;
+  k.start(sonrakiZaman);
+  sonrakiZaman += ab.duration;
+  kaynaklar.push(k);
+  k.onended = () => { kaynaklar = kaynaklar.filter((x) => x !== k); };
+}
+
+function asistanKonusuyor() {
+  return ctx && ctx.currentTime < sonrakiZaman + 0.5;   // çalan ses + odada sönmesi için yarım saniye
+}
+
+function sustur() {
+  kaynaklar.forEach((k) => { try { k.stop(); } catch (e) {} });
+  kaynaklar = []; sonrakiZaman = 0;
+}
+
+function kontroller(acik) {
+  $('baslat').disabled = acik;
+  $('bitir').disabled = !acik;
+  $('metin').disabled = !acik;
+  $('gonder').disabled = !acik;
+  $('mikrofon').disabled = !acik || !akis;
+}
+
+async function baslat() {
+  $('baslat').disabled = true;
+  durum('Bağlanıyor...');
+  ctx = new AudioContext();
+  await ctx.resume();
+  try {
+    akis = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    const url = URL.createObjectURL(new Blob([ISLEMCI], { type: 'application/javascript' }));
+    await ctx.audioWorklet.addModule(url);
+    dugum = new AudioWorkletNode(ctx, 'ornekleyici');
+    ctx.createMediaStreamSource(akis).connect(dugum);
+    dugum.port.onmessage = (e) => {
+      if (!mikAcik || !ws || ws.readyState !== 1) return;
+      // Hoparlörle konuşurken asistan konuşuyorsa mikrofonu sustur: kendi sesini duyup sözünü kesmesin
+      ws.send(!$('kulaklik').checked && asistanKonusuyor() ? new ArrayBuffer(e.data.byteLength) : e.data);
+    };
+  } catch (e) {
+    akis = null;
+    ekle('asistan', 'Mikrofona erişilemedi. Sorularınızı aşağıdaki kutuya yazabilirsiniz; yanıtlar sesli de okunur.');
+  }
+
+  const yol = location.pathname.replace(/[^/]*$/, '');
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + yol + 'ws');
+  ws.binaryType = 'arraybuffer';
+  ws.onmessage = (e) => {
+    if (typeof e.data !== 'string') { cal(e.data); return; }
+    const d = JSON.parse(e.data);
+    if (d.tip === 'hazir') { durum(akis ? 'Bağlandı. Konuşabilir ya da yazabilirsiniz.' : 'Bağlandı. Sorunuzu yazabilirsiniz.', 'canli'); kontroller(true); }
+    else if (d.tip === 'dokum') { ekle(d.kim, d.metin); durum(akis && mikAcik ? 'Dinliyor' : 'Bağlı', 'canli'); }
+    else if (d.tip === 'durum') durum(d.metin, 'canli');
+    else if (d.tip === 'kesinti') sustur();
+    else if (d.tip === 'kayit') oyEkle(d.id);
+    else if (d.tip === 'hata') durum(d.metin, 'hata');
+    else if (d.tip === 'bitti') durum('Görüşme bitti.');
+  };
+  // Mikrofon yoksa ya da kapalıysa sessizlik gönder: canlı model ses akışı bekliyor
+  const sessizlik = new ArrayBuffer(3200);
+  const sessizlikZamanlayici = setInterval(() => {
+    if ((!akis || !mikAcik) && ws && ws.readyState === 1) ws.send(sessizlik);
+  }, 100);
+  ws.onclose = () => { clearInterval(sessizlikZamanlayici); kapat(); };
+  ws.onerror = () => durum('Sunucuya bağlanılamadı. Lütfen sayfayı yenileyip tekrar deneyin.', 'hata');
+}
+
+function kapat() {
+  if (akis) akis.getTracks().forEach((t) => t.stop());
+  if (dugum) dugum.disconnect();
+  akis = null; dugum = null;
+  setTimeout(() => { if (ctx) ctx.close(); ctx = null; }, 3000);
+  if (!$('durum').classList.contains('hata') && $('durumMetni').textContent !== 'Görüşme bitti.') durum('Görüşme bitti.');
+  kontroller(false);
+  ws = null;
+}
+
+$('baslat').onclick = () => baslat().catch((e) => { durum('Başlatılamadı: ' + e.message, 'hata'); kontroller(false); });
+$('bitir').onclick = () => { if (ws) { ws.send('{"tip":"bitir"}'); ws.close(); } };
+$('mikrofon').onclick = () => {
+  mikAcik = !mikAcik;
+  $('mikrofon').textContent = mikAcik ? 'Mikrofonu kapat' : 'Mikrofonu aç';
+  $('mikrofon').setAttribute('aria-pressed', String(mikAcik));
+  durum(mikAcik ? 'Dinliyor' : 'Mikrofon kapalı. Yazarak devam edebilirsiniz.', 'canli');
+};
+$('form').onsubmit = (e) => {
+  e.preventDefault();
+  const m = $('metin').value.trim();
+  if (!m || !ws || ws.readyState !== 1) return;
+  ws.send(JSON.stringify({ tip: 'metin', metin: m }));
+  $('metin').value = '';
+};
+</script>
+</body>
+</html>

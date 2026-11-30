@@ -1,0 +1,15 @@
+[Unit]
+Description=Üniversite Asistan (web kurulumu) - gece güncellemesi ve eksik anlam vektörleri
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=cl
+WorkingDirectory=/opt/telefon-asistani
+# Elle başlatılan dizin bakımı sürüyorsa bu gece atla (aynı veritabanına yazmasınlar)
+ExecCondition=/bin/sh -c '! systemctl is-active --quiet asistan-dizin-bakim'
+ExecStart=/opt/telefon-asistani/.venv/bin/python tarayici.py --guncelle
+# Değişmeyen sayfalar indirilmez; genelde kısa sürer, ilk gecelerde anlam dizini nedeniyle uzayabilir
+TimeoutStartSec=8h
+Nice=10

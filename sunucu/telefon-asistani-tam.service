@@ -1,0 +1,16 @@
+# Sitenin TAMAMINI bir kez baştan sona tarar. Kurulumda otomatik başlatılır.
+# Elle yeniden başlatmak için:  sudo systemctl start telefon-asistani-tam
+# İlerleme:                     journalctl -u telefon-asistani-tam -f
+[Unit]
+Description=Üniversite Telefon Asistanı - tam site taraması (bir kez)
+After=network-online.target
+Wants=network-online.target
+Conflicts=telefon-asistani-tarama.service
+
+[Service]
+Type=oneshot
+User=telasistan
+WorkingDirectory=/opt/telefon-asistani
+ExecStart=/opt/telefon-asistani/.venv/bin/python tarayici.py --tam
+TimeoutStartSec=24h
+Nice=10

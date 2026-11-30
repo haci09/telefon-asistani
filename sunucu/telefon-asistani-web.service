@@ -1,0 +1,17 @@
+# Web sayfası: https://sunucunuz.example/asistan  (Apache -> 127.0.0.1:8504)
+#   sudo cp sunucu/telefon-asistani-web.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now telefon-asistani-web
+[Unit]
+Description=Üniversite Telefon Asistanı - web sayfası
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=cl
+WorkingDirectory=/opt/telefon-asistani
+ExecStart=/opt/telefon-asistani/.venv/bin/python web.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

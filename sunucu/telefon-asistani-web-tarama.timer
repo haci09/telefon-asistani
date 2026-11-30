@@ -1,0 +1,10 @@
+[Unit]
+Description=Üniversite Asistan (web kurulumu) - her gece güncelle
+
+[Timer]
+OnCalendar=*-*-* 04:17
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

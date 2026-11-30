@@ -1,0 +1,22 @@
+# Sabit bilgiler: sitede olmayan ya da her zaman aynı kalan cevaplar (telefon ve web ortak).
+# Her madde bir "soru" ve bir "cevap" içerir. Asistan bunları önce kullanır.
+# Köşeli parantezli "[...]" cevaplar doldurulana kadar asistana VERİLMEZ.
+# Panelden (Öğrenilen bilgiler) eklenen bilgiler ayrıca veri/ogrenme.db içinde tutulur.
+
+- soru: Hoca'nın odası nerede?
+  cevap: "[Bina adı ve oda numarası]"
+
+- soru: Hoca ile ne zaman görüşebilirim?
+  cevap: "[Görüşme gün ve saatleri]. Önceden e-posta ile randevu almanız önerilir."
+
+- soru: Hoca'ya nasıl ulaşabilirim?
+  cevap: "[E-posta adresi]. İsterseniz adınızı ve e-postanızı alıp kendisine not bırakabilirim."
+
+- soru: Bilgisayar Mühendisliği bölüm sekreterliğine nasıl ulaşırım?
+  cevap: "[Sekreterlik telefon / dahili numarası]"
+
+- soru: Bölüm sekreterliği hangi saatlerde açık?
+  cevap: "[Çalışma gün ve saatleri, örn. hafta içi 08:30-17:30]"
+
+- soru: Bilgisayar Mühendisliği bölümü nerede?
+  cevap: "[Bina adı / kampüs içindeki yeri]"

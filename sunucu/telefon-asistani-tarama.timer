@@ -1,0 +1,10 @@
+[Unit]
+Description=Üniversite Telefon Asistanı - her gece sadece değişenleri güncelle
+
+[Timer]
+OnCalendar=*-*-* 03:17
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

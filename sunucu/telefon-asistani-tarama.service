@@ -1,0 +1,13 @@
+[Unit]
+Description=Üniversite Telefon Asistanı - gece güncellemesi (sadece değişen sayfalar)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=telasistan
+WorkingDirectory=/opt/telefon-asistani
+ExecStart=/opt/telefon-asistani/.venv/bin/python tarayici.py --guncelle
+# Değişmeyen sayfalar indirilmez; genelde kısa sürer, ilk gecelerde anlam dizini nedeniyle uzayabilir
+TimeoutStartSec=8h
+Nice=10
