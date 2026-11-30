@@ -1,5 +1,7 @@
 # Üniversite Telefon Asistanı: telefonsuz deneme sürümü
 
+> **English summary.** A voice assistant that answers phone calls (SIP) or microphone input, searches a crawled and indexed set of a university's websites (SQLite FTS5 + Gemini embeddings, Turkish-aware tokenisation), reads the best sources with a chain of LLMs (Gemini, Gemma, optional OpenAI/DeepSeek/local), speaks the answer with Gemini Live, and leaves an e-mail note for staff when it cannot answer. Includes a nightly crawler, a web test page and admin panel, systemd units, and 29 automated tests. Configuration is in `.env.example` (documented in Turkish). Licensed under MIT; see the academic background at the bottom.
+
 Arayanın sorusunu dinler, universite.edu.tr sitelerinden (bölümler, öğrenci işleri, akademik takvim PDF'leri) cevap arar ve sesli yanıt verir. Sitede cevap bulamazsa arayanın adını, e-postasını ve sorusunu alır ve Bilgisayar Mühendisliği Bölüm Sekreterliğine e-postayla iletir.
 
 Bu sürüm bilgisayarın mikrofonu ve hoparlörüyle çalışır. Telesis santrali bağlantısı ikinci aşamada eklenecek. Asistanın çekirdeği (`asistan.py`) aynı kalacak, sadece ses girişi ve çıkışı telefon hattına bağlanacak.
